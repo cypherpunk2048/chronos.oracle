@@ -40,6 +40,36 @@ warrants it and *never* where it would overstate source resolution.
 Implementations: [`src/blocktime.js`](src/blocktime.js) (zero-dep ES module,
 Node ≥18 / browser) · [`src/blocktime.py`](src/blocktime.py) (zero-dep stdlib).
 
+## oracle.luv — the price twin
+
+`chronos.oracle` duplicated as a service and pointed at a liquidity pair. The price of
+LUV is created by the LUV/WETH Uniswap V2 pair (`0x57D2085A…8a31`, token0 = LUV) and
+expressed on Uniswap; aggregators are enrichment, never the source. **In actual** means
+`getReserves()` read by `eth_call` **at the block the reading is stamped with**, so price
+and time are one atomic observation. Spec: [`oracle.luv`](oracle.luv).
+
+| instrument | reading |
+|---|---|
+| `reservesAt` / `reserves_at` | the two reserves, exact wei, pinned to a block |
+| `priceAt` / `price_at` | ETH/LUV, LUV/ETH and WEI/LUV at 18dp + the chronos stamp `{block, timestamp, reserves_updated}` |
+| `ethUsdAt` / `eth_usd_at` | ETH/USD from the USDC/WETH pair at the **same** block (one leg, labelled) |
+| `priceShift` / `price_shift` | Δ(ETH/LUV) per block and per measured second — sentiment.shift applied to price |
+| `speak` | all of the above in one stamped reading |
+
+Implementations: [`src/luvprice.js`](src/luvprice.js) · [`src/luvprice.py`](src/luvprice.py).
+Ratios are derived by integer floor division so the two agree to the last digit. Verified
+live, mainnet block 25 916 793 (2026-09-06): **106.569102812396530373 WEI/LUV**
+(seed was exactly 10), 9 383 582 798 481 401.223041230724649447 LUV/ETH, both implementations identical.
+
+Honest precision: ETH/LUV at 18dp is `0.000000000000000106` — three significant digits.
+It is published for form; **WEI/LUV** and **LUV/ETH** carry the full 18 decimals and are
+the numbers to compare.
+
+```
+python3 src/luvprice.py            # speak the price at the head, stamped
+node src/luvprice.js
+```
+
 ## Lineage and consumers
 
 - **`chronos.oracle`** (spec, [`chronos.oracle`](chronos.oracle)): signal
