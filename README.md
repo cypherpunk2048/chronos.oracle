@@ -70,6 +70,37 @@ python3 src/luvprice.py            # speak the price at the head, stamped
 node src/luvprice.js
 ```
 
+## time.locker — the time a lock holds, and financial.time
+
+`locker.time` (head − creation: blocks exact, seconds from chain timestamps) and `time.locker`
+(unlock − head: seconds exact, blocks projected and labelled so) for the ownerless LUV LP locker
+(`0x111111f7…f502`), with the creation block **proved** by `eth_getCode` (empty at block−1, code at
+block) and the unlock read from the locker itself. Spec: [`time.locker`](time.locker).
+
+`financial.time` reads the chainmarketcap price record
+([deltaverse.pythai.net/chainmarketcap](https://deltaverse.pythai.net/chainmarketcap)) as a clock: the
+keeper's database timestamps (µs) anchored to the chronos blocks it stamps on every batch, the cadence
+**measured** over the whole record (303.79 s, not the nominal 300), coverage (0.9875 — runs missed),
+durations in financial ticks, and any database timestamp found on the ledger by header search.
+
+| instrument | reading |
+|---|---|
+| `lockerTime` / `locker_time` | age of the lock: blocks, seconds, days 18dp |
+| `timeLocker` / `time_locker` | what the lock still holds: seconds, projected blocks |
+| `creationBlock` / `creation_block` | on-chain proof of the creation block |
+| `financialTime` / `financial_time` | anchor, measured cadence, coverage of the price record |
+| `ticks` | a duration in financial ticks |
+| `blockAt` / `block_at` | a database timestamp → its ethereum block (exact by header search) |
+
+```
+python3 src/lockertime.py     # locker.time / time.locker + financial.time, stamped
+node src/lockertime.js
+python3 src/financialtime.py  # the price record as a clock
+```
+
+First reading (block 26 060 122): locked **33d 02h 03m** (9 409.72 ticks), holds **57d 14h 31m**
+more (16 383.29 ticks) to 2026-11-22T21:57:23Z. Both twins identical.
+
 ## Lineage and consumers
 
 - **`chronos.oracle`** (spec, [`chronos.oracle`](chronos.oracle)): signal

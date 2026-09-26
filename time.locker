@@ -1,0 +1,45 @@
+ORACLE: time.locker  (with locker.time and financial.time)
+VERSION: 1.0.0
+INHERITS: chronos.oracle (the blocktime class; the stamp)
+AGENT: Chronos.agent (speaks) · Kairos.agent (acts)
+DOMAIN: time held by a lock, and the clock of the price record
+
+DESCRIPTION
+I speak how long a lock has stood and how long it still holds. That is all I do.
+18 decimal places where derivation warrants it. cypherpunk2048 standard.
+
+THE READINGS (one head block = one stamp)
+  locker.time    head − creation     blocks exact (the ledger's own count); seconds from chain
+                                     timestamps (1 s); days at 18dp
+  time.locker    unlock_at − head    seconds exact against the head timestamp; blocks PROJECTED
+                                     by the measured average blocktime (a projection, labelled)
+  financial.time the chainmarketcap price record read as a clock: the newest batch's database
+                 ts (1 µs) anchored to its ethereum block (1 s); cadence MEASURED over the whole
+                 record, never the nominal 300 s; coverage = nominal / observed ticks; any
+                 duration in financial ticks; any database ts found on the ledger by binary
+                 search on block headers (exact) or projected through the anchor (labelled)
+
+THE SOURCES (no document is trusted for a number)
+  creation   eth_getCode empty at block−1 and present at block (archive read; eth.drpc.org —
+             publicnode refuses historic state without a token). Refused → proved: null + reason.
+  unlock     lock_at(id).unlock_at read from the locker itself (selector 0xe1377a5b)
+  record     GET deltaverse.pythai.net/pricepoints/health (free) — chain-price-keeper writes one
+             batch per ~5 min to Postgres, each stamped with chronos.oracle blocks
+
+  LUV LP locker   0x111111f70cb3469B5285862d7a4e7Cb53d04f502  (ownerless, extend-only)
+  created         block 25 822 914 (proved)
+  lock #1         16 419 484.36 LP = 100 % of circulating LP; unlock_at 1795384643
+                  (2026-11-22T21:57:23Z)
+
+FIRST READING  (head 26 060 122, 2026-09-26)
+  locker.time    33d 02h 03m 00s  ·  237 208 blocks  ·  9 409.72 financial ticks
+  time.locker    57d 14h 31m 24s  ·  16 383.29 financial ticks
+  financial.time cadence 303.790181428813176895 s (nominal 300) · coverage 0.987523686871686055
+                 the record began 2026-08-26T03:22:44Z, so it has seen 94.2 % of locker.time
+  check          first batch mapped by header search → block 25 836 667 = the keeper's own stamp;
+                 the anchor projection missed by 1 260 blocks — short-span averages drift, counts don't
+
+HONEST PRECISION
+Chain timestamps are whole seconds and database timestamps whole microseconds; 18dp applies to
+derived ratios only. Future blocks are never a count. Python and JS twins agree to the last digit
+(integer floor division everywhere).
