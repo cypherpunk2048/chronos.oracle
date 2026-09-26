@@ -105,15 +105,17 @@ export async function blockAt(dbIso, ft, rpc = null) {
   if (rpc) {
     const t = Number(floorDiv(chainUs, US));
     let hi = t <= a.block_timestamp ? a.block : (await block(rpc, "latest")).number;
-    let lo = Math.max(0, hi - (t < 0 ? hi : Math.floor((a.block_timestamp - t) / 11) + 1000));
+    let lo = Math.min(hi, Math.max(0, hi - (t < 0 ? hi : Math.floor((a.block_timestamp - t) / 11) + 1000)));
     while ((await block(rpc, lo)).timestamp > t) lo = Math.max(0, lo - (hi - lo));
     while (lo < hi) {
       const mid = Math.floor((lo + hi + 1) / 2);
       if ((await block(rpc, mid)).timestamp <= t) lo = mid; else hi = mid - 1;
     }
     const b = await block(rpc, lo);
+    const future = t > b.timestamp && t > a.block_timestamp && (await block(rpc, "latest")).number === lo;
     Object.assign(out, { block: lo, block_timestamp: b.timestamp, method: "binary search on block headers",
-      reading: "exact: the last block at or before the row's chain time" });
+      reading: future ? "the time is past the chain head: this is the head, not yet final"
+        : "exact: the last block at or before the row's chain time" });
   } else {
     const avg18 = parse18(String(a.avg_blocktime_s));
     const dtUs = chainUs - BigInt(a.block_timestamp) * US;

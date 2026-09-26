@@ -130,7 +130,7 @@ def block_at(db_iso: str, ft: dict, rpc: str | None = None) -> dict:
     if rpc:
         t = chain_us // US
         hi = a["block"] if t <= a["block_timestamp"] else _block(rpc, "latest")["number"]
-        lo = max(0, hi - (hi - 0 if t < 0 else ((a["block_timestamp"] - t) // 11 + 1000)))
+        lo = min(hi, max(0, hi - (hi if t < 0 else ((a["block_timestamp"] - t) // 11 + 1000))))
         while _block(rpc, lo)["timestamp"] > t:  # widen until the bracket holds t
             lo = max(0, lo - (hi - lo))
         while lo < hi:
@@ -140,8 +140,10 @@ def block_at(db_iso: str, ft: dict, rpc: str | None = None) -> dict:
             else:
                 hi = mid - 1
         b = _block(rpc, lo)
+        future = t > b["timestamp"] and t > a["block_timestamp"] and _block(rpc, "latest")["number"] == lo
         out.update({"block": lo, "block_timestamp": b["timestamp"], "method": "binary search on block headers",
-                    "reading": "exact: the last block at or before the row's chain time"})
+                    "reading": "the time is past the chain head: this is the head, not yet final" if future
+                    else "exact: the last block at or before the row's chain time"})
     else:
         avg18 = parse18(str(a["avg_blocktime_s"]))
         dt_us = chain_us - a["block_timestamp"] * US

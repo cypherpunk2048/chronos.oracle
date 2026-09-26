@@ -17,7 +17,8 @@ THE READINGS (one head block = one stamp)
                  ts (1 µs) anchored to its ethereum block (1 s); cadence MEASURED over the whole
                  record, never the nominal 300 s; coverage = nominal / observed ticks; any
                  duration in financial ticks; any database ts found on the ledger by binary
-                 search on block headers (exact) or projected through the anchor (labelled)
+                 search on block headers (exact; a time past the head returns the head, labelled not
+                 final) or projected through the anchor (labelled)
 
 THE SOURCES (no document is trusted for a number)
   creation   eth_getCode empty at block−1 and present at block (archive read; eth.drpc.org —
@@ -27,9 +28,12 @@ THE SOURCES (no document is trusted for a number)
              batch per ~5 min to Postgres, each stamped with chronos.oracle blocks
 
   LUV LP locker   0x111111f70cb3469B5285862d7a4e7Cb53d04f502  (ownerless, extend-only)
-  created         block 25 822 914 (proved)
-  lock #1         16 419 484.36 LP = 100 % of circulating LP; unlock_at 1795384643
-                  (2026-11-22T21:57:23Z)
+  created         block 25 822 914, 2026-08-24T05:22:59Z (proved)
+  lock #0         0.001 LP, the rehearsal; unlock_at 2026-11-22T21:21:11Z
+  lock #1         16 419 484.3597 LP, locked at block 25 827 873 (2026-08-24T21:57:23Z), 90-day term;
+                  unlock_at 1795384643 (2026-11-22T21:57:23Z)
+                  lock #0 + lock #1 = 100 % of circulating LP (LP supply − the 1 000 wei Uniswap burns);
+                  the treasury holds 0 LP
 
 FIRST READING  (head 26 060 122, 2026-09-26)
   locker.time    33d 02h 03m 00s  ·  237 208 blocks  ·  9 409.72 financial ticks
